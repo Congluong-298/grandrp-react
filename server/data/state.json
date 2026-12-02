@@ -1,0 +1,60 @@
+{
+  "balance": 300000000,
+  "servers": [
+    {
+      "id": "sh-stakerp",
+      "name": "stakerp",
+      "code": "stakerp",
+      "cdnHost": "cdn-stakerp.grandrp.vn",
+      "cdnUrl": "https://cdn-stakerp.grandrp.vn/files",
+      "cdnKey": "k9f2Qv7pXn3wLtB8sZ1aRcYd",
+      "syncSecret": "pdDKeM9HivRpyJXkAfiPtwQz9xwcDbPE",
+      "originHost": "103.45.233.227",
+      "originPort": "30120",
+      "originProto": "http",
+      "status": "ACTIVE",
+      "strictMode": true,
+      "allowlistMode": false,
+      "rateLimitPerSec": 60,
+      "monthlyFee": 299000,
+      "validRequests": 148920,
+      "cacheHits": 146537,
+      "blockedRequests": 414,
+      "cacheHitRate": 98.4,
+      "createdAt": "2026-11-20T14:40:40.213Z",
+      "nextBillingAt": "2026-12-20T14:40:40.214Z",
+      "recentBlocks": [
+        {
+          "id": "blk-1796222698508-a337",
+          "ip": "::1",
+          "path": "/files/es_extended/client/main.lua",
+          "reason": "Missing or malformed X-Citizen-Token",
+          "createdAt": "2026-12-02T14:44:58.508Z"
+        },
+        {
+          "id": "blk-1796222452756-032d",
+          "ip": "::1",
+          "path": "/files/es_extended/client/main.lua",
+          "reason": "Non-CitizenFX User-Agent blocked (Mozilla/5.0)",
+          "createdAt": "2026-12-02T14:40:52.756Z"
+        },
+        {
+          "id": "blk-1",
+          "ip": "14.231.88.19",
+          "path": "/files/es_extended/client/main.lua",
+          "reason": "Missing CitizenFX User-Agent (Dump attempt)",
+          "createdAt": "2026-12-02T14:29:40.214Z"
+        },
+        {
+          "id": "blk-2",
+          "ip": "118.69.104.52",
+          "path": "/files/ox_inventory/web/build/index.html",
+          "reason": "Blocked browser/scraper UA",
+          "createdAt": "2026-12-02T13:58:40.214Z"
+        }
+      ],
+      "masterKey": "7da0f93c4ae42892e8c3a676a7d9a7e9864e08e20bb385b7e5234be07feca51c",
+      "requireCitizenToken": true
+    }
+  ]
+}
