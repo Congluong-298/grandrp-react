@@ -629,7 +629,8 @@ async function handleApiRequest(req, res) {
   if (pathname === "/api/auth/login-history" && req.method === "GET") {
     const user = await getCurrentUser(req);
     if (!user) return sendJson(res, 401, { error: "Unauthorized" }), true;
-    const limit = Math.min(50, Math.max(1, Number(parsedUrl.searchParams.get("limit") || 30)));
+    const rawLimit = Number(parsedUrl.searchParams.get("limit"));
+    const limit = Math.min(50, Math.max(1, Number.isFinite(rawLimit) ? Math.floor(rawLimit) : 30));
     const rows = await db.query(
       `SELECT id, status, login_source, user_agent, ip_address, created_at FROM login_history WHERE user_id = ? ORDER BY created_at DESC LIMIT ${limit}`,
       [user.id]
@@ -740,6 +741,9 @@ async function handleApiRequest(req, res) {
   // --- SePay Webhook ---
   if (pathname === "/api/webhooks/sepay" && req.method === "POST") {
     const cfg = services.getSepayConfig();
+    if (!cfg.apiKey && (process.env.VERCEL || process.env.NODE_ENV === "production")) {
+      return sendJson(res, 503, { error: "SEPAY_API_KEY chưa được cấu hình" }), true;
+    }
     const auth = String(req.headers.authorization || "");
     if (cfg.apiKey && auth !== `Apikey ${cfg.apiKey}`) {
       return sendJson(res, 401, { error: "Invalid SePay API key" }), true;
@@ -919,7 +923,7 @@ async function handleApiRequest(req, res) {
     const rows =
       user.role === "admin"
         ? await db.query("SELECT * FROM shield_servers ORDER BY created_at DESC")
-        : await db.query("SELECT * FROM shield_servers WHERE owner_id = ? OR owner_id = 'u-owner' ORDER BY created_at DESC", [
+        : await db.query("SELECT * FROM shield_servers WHERE owner_id = ? ORDER BY created_at DESC", [
             user.id,
           ]);
 
@@ -1024,9 +1028,14 @@ async function handleApiRequest(req, res) {
   }
 
   if (pathname.startsWith("/api/shield/") && pathname.endsWith("/resource-key") && req.method === "POST") {
+    const user = await getCurrentUser(req);
+    if (!user) return sendJson(res, 401, { error: "Unauthorized" }), true;
     const id = pathname.slice("/api/shield/".length, -"/resource-key".length);
     const target = await db.queryOne("SELECT * FROM shield_servers WHERE id = ?", [id]);
     if (!target) return sendJson(res, 404, { error: "Không tìm thấy server" }), true;
+    if (user.role !== "admin" && target.owner_id !== user.id) {
+      return sendJson(res, 403, { error: "Forbidden" }), true;
+    }
     const body = await readBody(req);
     const resourceName = String(body.resourceName || "").trim();
     const algo = body.algo === "chacha20-poly1305" ? "chacha20-poly1305" : "aes-256-gcm";
@@ -1045,9 +1054,14 @@ async function handleApiRequest(req, res) {
   }
 
   if (pathname.startsWith("/api/shield/") && pathname.endsWith("/encrypt-file") && req.method === "POST") {
+    const user = await getCurrentUser(req);
+    if (!user) return sendJson(res, 401, { error: "Unauthorized" }), true;
     const id = pathname.slice("/api/shield/".length, -"/encrypt-file".length);
     const target = await db.queryOne("SELECT * FROM shield_servers WHERE id = ?", [id]);
     if (!target) return sendJson(res, 404, { error: "Không tìm thấy server" }), true;
+    if (user.role !== "admin" && target.owner_id !== user.id) {
+      return sendJson(res, 403, { error: "Forbidden" }), true;
+    }
 
     const body = await readBody(req, 25 * 1024 * 1024);
     const fileName = path.basename(String(body.fileName || ""));
@@ -1111,9 +1125,14 @@ async function handleApiRequest(req, res) {
   }
 
   if (pathname.startsWith("/api/shield/") && pathname.endsWith("/obfuscate-lua") && req.method === "POST") {
+    const user = await getCurrentUser(req);
+    if (!user) return sendJson(res, 401, { error: "Unauthorized" }), true;
     const id = pathname.slice("/api/shield/".length, -"/obfuscate-lua".length);
     const target = await db.queryOne("SELECT * FROM shield_servers WHERE id = ?", [id]);
     if (!target) return sendJson(res, 404, { error: "Không tìm thấy server" }), true;
+    if (user.role !== "admin" && target.owner_id !== user.id) {
+      return sendJson(res, 403, { error: "Forbidden" }), true;
+    }
     const body = await readBody(req);
     const code = String(body.code || "");
     const level = body.level === "low" ? "low" : "high";
@@ -1130,10 +1149,15 @@ async function handleApiRequest(req, res) {
   }
 
   if (pathname.startsWith("/api/shield/")) {
+    const user = await getCurrentUser(req);
+    if (!user) return sendJson(res, 401, { error: "Unauthorized" }), true;
     const id = pathname.replace("/api/shield/", "");
     const target = await db.queryOne("SELECT * FROM shield_servers WHERE id = ?", [id]);
+    if (!target) return sendJson(res, 404, { error: "Không tìm thấy server" }), true;
+    if (user.role !== "admin" && target.owner_id !== user.id) {
+      return sendJson(res, 403, { error: "Forbidden" }), true;
+    }
     if (req.method === "PATCH") {
-      if (!target) return sendJson(res, 404, { error: "Không tìm thấy server" }), true;
       const body = await readBody(req);
       const cdnKey = body.rotateKey ? generateKey(24) : target.cdn_key;
       const masterKey = body.rotateMasterKey ? generateHexKey(32) : target.master_key;

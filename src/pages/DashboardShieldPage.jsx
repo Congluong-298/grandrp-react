@@ -21,6 +21,7 @@ export default function DashboardShieldPage() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [liveProxy, setLiveProxy] = useState(false);
+  const [dbType, setDbType] = useState("");
   const [servers, setServers] = useState([]);
   const [balance, setBalance] = useState(0);
   const [monthlyPrice, setMonthlyPrice] = useState(299000);
@@ -68,6 +69,7 @@ export default function DashboardShieldPage() {
       const shieldData = await shieldRes.json();
       setUser(userData);
       setLiveProxy(Boolean(shieldData.liveProxy));
+      setDbType(shieldData.dbType || "");
       setBalance(shieldData.balance ?? userData.balance ?? 0);
       setMonthlyPrice(shieldData.monthlyPrice ?? 299000);
       setLimit(shieldData.limit ?? 10);
@@ -401,6 +403,18 @@ export default function DashboardShieldPage() {
           </p>
         </div>
       </section>
+
+      {dbType === "sqlite" && typeof window !== "undefined" && !window.location.hostname.includes("localhost") && !window.location.hostname.includes("127.0.0.1") && (
+        <div className="gr-alert gr-alert--danger" style={{ marginBottom: 16 }}>
+          <i className="fas fa-triangle-exclamation" aria-hidden="true" />
+          <span className="gr-alert__text">
+            <strong>Cảnh báo lưu trữ tạm trên Vercel:</strong> Bạn chưa gắn biến{" "}
+            <code className="gr-inline-code">DATABASE_URL</code> (PostgreSQL Neon / Supabase), nên dữ
+            liệu đang lưu vào <code className="gr-inline-code">/tmp/grandrp.db</code> và sẽ tự mất khi
+            reload / serverless cold-start.
+          </span>
+        </div>
+      )}
 
       <div className="gr-statgrid">
         <div className="gr-statcard gr-accent--gold">
