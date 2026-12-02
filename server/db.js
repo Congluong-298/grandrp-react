@@ -179,6 +179,7 @@ async function seedDefaults() {
       ["level", 1, "Huy_Hoang", "Vanguard", 68],
       ["level", 2, "Nam_Phong", "LSPD", 64],
       ["level", 3, "Khoi_Nguyen", "Apex Syndicate", 61],
+      ["level", 10, "Bii_long", "Bii Long", 61],
     ];
     for (let i = 0; i < seedRows.length; i++) {
       const [boardId, rankPos, name, sub, value] = seedRows[i];
@@ -189,10 +190,21 @@ async function seedDefaults() {
     }
   }
 
-  // 4) Seed default Shield server if empty
+  // 4) Seed default Shield server if empty & migrate legacy grandrp.vn URLs
+  const domain = process.env.SHIELD_DOMAIN || "grandrp-vn.vercel.app";
+  const legacyRows = await query(
+    "SELECT id, code, cdn_url FROM shield_servers WHERE cdn_url LIKE '%grandrp.vn%'"
+  );
+  for (const row of legacyRows) {
+    await query("UPDATE shield_servers SET cdn_host = ?, cdn_url = ? WHERE id = ?", [
+      domain,
+      `https://${domain}/t/${row.code}/files`,
+      row.id,
+    ]);
+  }
+
   const shCount = await queryOne("SELECT COUNT(*) as cnt FROM shield_servers");
   if (!shCount || Number(shCount.cnt) === 0) {
-    const domain = process.env.SHIELD_DOMAIN || "grandrp-vn.vercel.app";
     const now = new Date();
     const nextBilling = new Date(now.getTime() + 1000 * 60 * 60 * 24 * 18);
     await query(
