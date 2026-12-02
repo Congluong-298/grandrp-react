@@ -7,8 +7,18 @@ let mysqlPool = null;
 let sqliteDb = null;
 let initPromise = null;
 
+function getDatabaseUrl() {
+  return (
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.DATABASE_URL_UNPOOLED ||
+    ""
+  );
+}
+
 function getDbType() {
-  const url = process.env.DATABASE_URL || "";
+  const url = getDatabaseUrl();
   if (url.startsWith("postgres://") || url.startsWith("postgresql://")) return "postgres";
   if (url.startsWith("mysql://")) return "mysql";
   return "sqlite";
@@ -36,11 +46,12 @@ function toPgPlaceholders(sql) {
 
 async function getConnection() {
   const type = getDbType();
+  const dbUrl = getDatabaseUrl();
   if (type === "postgres") {
     if (!pgPool) {
       const { Pool } = require("pg");
       pgPool = new Pool({
-        connectionString: process.env.DATABASE_URL,
+        connectionString: dbUrl,
         ssl: process.env.DATABASE_SSL === "false" ? false : { rejectUnauthorized: false },
       });
     }
@@ -50,7 +61,7 @@ async function getConnection() {
   if (type === "mysql") {
     if (!mysqlPool) {
       const mysql = require("mysql2/promise");
-      mysqlPool = mysql.createPool(process.env.DATABASE_URL);
+      mysqlPool = mysql.createPool(dbUrl);
     }
     return { type, client: mysqlPool };
   }

@@ -313,96 +313,123 @@ function cacheFilePath(tenantCode, filesPath) {
   return path.join(CACHE_DIR, tenantCode, hash);
 }
 
+function isBlockedOriginHost(host) {
+  const h = String(host || "").trim().toLowerCase();
+  if (!h) return true;
+  if (h === "169.254.169.254" || h === "metadata.google.internal") return true;
+  if (process.env.VERCEL) {
+    if (
+      h === "localhost" ||
+      h === "127.0.0.1" ||
+      h === "::1" ||
+      h.startsWith("10.") ||
+      h.startsWith("192.168.") ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(h)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function proxyAndCache(tenant, filesPath, res) {
-  const cacheKey = `${tenant.code}:${tenant.cdn_key}:${filesPath}`;
-  const mem = memCache.get(cacheKey);
-  if (mem) {
-    updateStats(tenant, true).catch(() => {});
-    res.writeHead(200, {
-      "Content-Type": mem.contentType || "application/octet-stream",
-      "Content-Length": mem.body.length,
-      "X-GrandRP-Shield": "HIT",
-      "Cache-Control": "public, max-age=300",
-    });
-    res.end(mem.body);
-    return;
-  }
-
-  const diskPath = cacheFilePath(tenant.code, filesPath);
-  const metaPath = `${diskPath}.json`;
-  if (fs.existsSync(diskPath) && fs.existsSync(metaPath)) {
-    try {
-      const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
-      if (meta.cdnKey === tenant.cdn_key) {
-        const body = fs.readFileSync(diskPath);
-        memCache.set(cacheKey, { body, contentType: meta.contentType });
-        updateStats(tenant, true).catch(() => {});
-        res.writeHead(200, {
-          "Content-Type": meta.contentType || "application/octet-stream",
-          "Content-Length": body.length,
-          "X-GrandRP-Shield": "HIT",
-          "Cache-Control": "public, max-age=300",
-        });
-        res.end(body);
-        return;
-      }
-    } catch {
-      // fall through
+  return new Promise((resolve) => {
+    const cacheKey = `${tenant.code}:${tenant.cdn_key}:${filesPath}`;
+    const mem = memCache.get(cacheKey);
+    if (mem) {
+      updateStats(tenant, true).catch(() => {});
+      res.writeHead(200, {
+        "Content-Type": mem.contentType || "application/octet-stream",
+        "Content-Length": mem.body.length,
+        "X-GrandRP-Shield": "HIT",
+        "Cache-Control": "public, max-age=300",
+      });
+      res.end(mem.body);
+      return resolve();
     }
-  }
 
-  const client = tenant.origin_proto === "https" ? https : http;
-  const targetUrl = `${tenant.origin_proto}://${tenant.origin_host}:${tenant.origin_port}${filesPath}`;
-  const upstream = client.get(
-    targetUrl,
-    {
-      timeout: 10000,
-      headers: {
-        "User-Agent": "CitizenFX/1",
-        "X-GrandRP-Origin-Check": tenant.sync_secret,
+    const diskPath = cacheFilePath(tenant.code, filesPath);
+    const metaPath = `${diskPath}.json`;
+    if (fs.existsSync(diskPath) && fs.existsSync(metaPath)) {
+      try {
+        const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
+        if (meta.cdnKey === tenant.cdn_key) {
+          const body = fs.readFileSync(diskPath);
+          memCache.set(cacheKey, { body, contentType: meta.contentType });
+          updateStats(tenant, true).catch(() => {});
+          res.writeHead(200, {
+            "Content-Type": meta.contentType || "application/octet-stream",
+            "Content-Length": body.length,
+            "X-GrandRP-Shield": "HIT",
+            "Cache-Control": "public, max-age=300",
+          });
+          res.end(body);
+          return resolve();
+        }
+      } catch {
+        // fall through
+      }
+    }
+
+    const client = tenant.origin_proto === "https" ? https : http;
+    const targetUrl = `${tenant.origin_proto}://${tenant.origin_host}:${tenant.origin_port}${filesPath}`;
+    const upstream = client.get(
+      targetUrl,
+      {
+        timeout: 10000,
+        headers: {
+          "User-Agent": "CitizenFX/1",
+          "X-GrandRP-Origin-Check": tenant.sync_secret,
+        },
       },
-    },
-    (upRes) => {
-      if (upRes.statusCode !== 200) {
-        res.writeHead(upRes.statusCode || 502, {
-          "Content-Type": "text/plain; charset=utf-8",
-          "X-GrandRP-Shield": "ORIGIN-ERROR",
+      (upRes) => {
+        if (upRes.statusCode !== 200) {
+          res.writeHead(upRes.statusCode || 502, {
+            "Content-Type": "text/plain; charset=utf-8",
+            "X-GrandRP-Shield": "ORIGIN-ERROR",
+          });
+          upRes.on("end", resolve);
+          upRes.on("error", resolve);
+          upRes.pipe(res);
+          return;
+        }
+        const chunks = [];
+        upRes.on("data", (c) => chunks.push(c));
+        upRes.on("end", () => {
+          const body = Buffer.concat(chunks);
+          const contentType = upRes.headers["content-type"] || "application/octet-stream";
+          fs.mkdirSync(path.dirname(diskPath), { recursive: true });
+          fs.writeFileSync(diskPath, body);
+          fs.writeFileSync(metaPath, JSON.stringify({ cdnKey: tenant.cdn_key, contentType, filesPath }));
+          memCache.set(cacheKey, { body, contentType });
+          updateStats(tenant, false).catch(() => {});
+          res.writeHead(200, {
+            "Content-Type": contentType,
+            "Content-Length": body.length,
+            "X-GrandRP-Shield": "MISS-CACHED",
+            "Cache-Control": "public, max-age=300",
+          });
+          res.end(body);
+          resolve();
         });
-        upRes.pipe(res);
-        return;
+        upRes.on("error", resolve);
       }
-      const chunks = [];
-      upRes.on("data", (c) => chunks.push(c));
-      upRes.on("end", () => {
-        const body = Buffer.concat(chunks);
-        const contentType = upRes.headers["content-type"] || "application/octet-stream";
-        fs.mkdirSync(path.dirname(diskPath), { recursive: true });
-        fs.writeFileSync(diskPath, body);
-        fs.writeFileSync(metaPath, JSON.stringify({ cdnKey: tenant.cdn_key, contentType, filesPath }));
-        memCache.set(cacheKey, { body, contentType });
-        updateStats(tenant, false).catch(() => {});
-        res.writeHead(200, {
-          "Content-Type": contentType,
-          "Content-Length": body.length,
-          "X-GrandRP-Shield": "MISS-CACHED",
-          "Cache-Control": "public, max-age=300",
-        });
-        res.end(body);
-      });
-    }
-  );
+    );
 
-  upstream.on("timeout", () => {
-    upstream.destroy();
-    if (!res.headersSent) sendJson(res, 504, { error: "Origin FXServer timeout" });
-  });
-  upstream.on("error", () => {
-    if (!res.headersSent) {
-      sendJson(res, 502, {
-        error: "Cannot reach Origin FXServer",
-        origin: `${tenant.origin_proto}://${tenant.origin_host}:${tenant.origin_port}`,
-      });
-    }
+    upstream.on("timeout", () => {
+      upstream.destroy();
+      if (!res.headersSent) sendJson(res, 504, { error: "Origin FXServer timeout" });
+      resolve();
+    });
+    upstream.on("error", () => {
+      if (!res.headersSent) {
+        sendJson(res, 502, {
+          error: "Cannot reach Origin FXServer",
+          origin: `${tenant.origin_proto}://${tenant.origin_host}:${tenant.origin_port}`,
+        });
+      }
+      resolve();
+    });
   });
 }
 
@@ -961,6 +988,14 @@ async function handleApiRequest(req, res) {
 
     if (!name) return sendJson(res, 400, { error: "Vui lòng nhập tên server" }), true;
     if (!originHost) return sendJson(res, 400, { error: "Vui lòng nhập Origin Host" }), true;
+    if (isBlockedOriginHost(originHost)) {
+      return (
+        sendJson(res, 400, {
+          error: "Origin Host không hợp lệ (hãy dùng IP Public hoặc domain thật, không dùng IP nội bộ/LAN)",
+        }),
+        true
+      );
+    }
     if (!/^\d{1,5}$/.test(originPort) || Number(originPort) < 1 || Number(originPort) > 65535) {
       return sendJson(res, 400, { error: "Port không hợp lệ (1–65535)" }), true;
     }
@@ -1240,7 +1275,7 @@ async function handleApiRequest(req, res) {
         true
       );
     }
-    proxyAndCache(tenant, filesPath, res);
+    await proxyAndCache(tenant, filesPath, res);
     return true;
   }
 

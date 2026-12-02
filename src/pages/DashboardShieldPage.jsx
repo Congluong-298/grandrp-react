@@ -132,11 +132,16 @@ export default function DashboardShieldPage() {
     setBusy(true);
     setAlertMsg({ type: "", text: "" });
     try {
-      const buf = await file.arrayBuffer();
-      const bytes = new Uint8Array(buf);
-      let bin = "";
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      const base64 = btoa(bin);
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || "");
+          const idx = result.indexOf(",");
+          resolve(idx >= 0 ? result.slice(idx + 1) : result);
+        };
+        reader.onerror = () => reject(new Error("File read failed"));
+        reader.readAsDataURL(file);
+      });
 
       const res = await fetch(`/api/shield/${selected.id}/encrypt-file`, {
         method: "POST",
@@ -338,7 +343,7 @@ export default function DashboardShieldPage() {
 
   const previewSlug = formatPreviewSlug(code, name);
   const cfgSnippet = selected
-    ? `fileserver_add ".*" "${selected.cdnUrl}"\nset adhesive_cdnKey "${selected.cdnKey}"`
+    ? `set adhesive_cdnKey "${selected.cdnKey}"\nfileserver_add ".*" "${selected.cdnUrl}"`
     : "";
 
   return (
