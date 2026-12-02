@@ -532,9 +532,9 @@ export function SiteFooter({ isAdmin, discordUrl }) {
           <div className="lx-footer__col">
             <h4>Liên hệ</h4>
             <p>Nếu bạn có câu hỏi</p>
-            <a href="mailto:support@grandrp.vn">support@grandrp.vn</a>
+            <a href="mailto:support@grandrp-vn.vercel.app">support@grandrp-vn.vercel.app</a>
             <p>Hợp tác truyền thông</p>
-            <a href="mailto:partner@grandrp.vn">partner@grandrp.vn</a>
+            <a href="mailto:partner@grandrp-vn.vercel.app">partner@grandrp-vn.vercel.app</a>
           </div>
 
           <div className="lx-footer__col">

@@ -104,9 +104,9 @@ async function execStatements(sqlText) {
 }
 
 async function seedDefaults() {
-  // 1) Private Admin Account (configured via .env or default owner@grandrp.vn)
+  // 1) Private Admin Account (configured via .env or default owner@grandrp-vn.vercel.app)
   const adminUsername = (process.env.ADMIN_USERNAME || "admin_owner").trim();
-  const adminEmail = (process.env.ADMIN_EMAIL || "owner@grandrp.vn").trim().toLowerCase();
+  const adminEmail = (process.env.ADMIN_EMAIL || "owner@grandrp-vn.vercel.app").trim().toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD || "GrandRP@Admin2026!";
 
   const existingAdmin = await queryOne(
@@ -192,7 +192,7 @@ async function seedDefaults() {
   // 4) Seed default Shield server if empty
   const shCount = await queryOne("SELECT COUNT(*) as cnt FROM shield_servers");
   if (!shCount || Number(shCount.cnt) === 0) {
-    const domain = process.env.SHIELD_DOMAIN || "grandrp.vn";
+    const domain = process.env.SHIELD_DOMAIN || "grandrp-vn.vercel.app";
     const now = new Date();
     const nextBilling = new Date(now.getTime() + 1000 * 60 * 60 * 24 * 18);
     await query(
@@ -207,8 +207,8 @@ async function seedDefaults() {
         "u-owner",
         "stakerp",
         "stakerp",
-        `cdn-stakerp.${domain}`,
-        `https://cdn-stakerp.${domain}/files`,
+        domain,
+        `https://${domain}/t/stakerp/files`,
         "k9f2Qv7pXn3wLtB8sZ1aRcYd",
         crypto.randomBytes(32).toString("hex"),
         crypto.randomBytes(24).toString("hex"),

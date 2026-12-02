@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-export const LAUNCHER_URL = "https://launcher.grandrp.vn/grandrp-tool.exe";
+export const LAUNCHER_URL = "https://grandrp-vn.vercel.app/grandrp-tool.exe";
 export const LOGO_WORDMARK = "/landing/v2/logo.webp";
 export const LOGO_MARK = "/landing/v2/logo-mark.webp";
 export const GUIDE_URL = "https://www.youtube.com/@GrandRPVN";
@@ -11,13 +11,13 @@ export const SERVERS = [
   {
     code: "vn1",
     label: "GRAND ROLEPLAY",
-    ip: "vn1.grandrp.vn:22005",
+    ip: "vn1.grandrp-vn.vercel.app:22005",
     note: "Nhập vai đô thị",
   },
   {
     code: "vn2",
     label: "GRAND SURVIVAL",
-    ip: "vn2.grandrp.vn:22005",
+    ip: "vn2.grandrp-vn.vercel.app:22005",
     note: "Sinh tồn",
   },
 ];

@@ -8,7 +8,7 @@ const db = require("./db");
 const services = require("./services");
 const { obfuscateLua } = require("./lua-obfuscator");
 
-const PUBLIC_DOMAIN = process.env.SHIELD_DOMAIN || "grandrp.vn";
+const PUBLIC_DOMAIN = process.env.SHIELD_DOMAIN || "grandrp-vn.vercel.app";
 const MONTHLY_PRICE = 299000;
 const SERVER_LIMIT = 10;
 const CACHE_DIR = process.env.VERCEL ? "/tmp/shield-cache" : path.join(__dirname, "cache");
@@ -973,8 +973,8 @@ async function handleApiRequest(req, res) {
     const dup = await db.queryOne("SELECT id FROM shield_servers WHERE code = ?", [code]);
     if (dup) code = `${code}-${generateKey(4).toLowerCase()}`;
 
-    const cdnHost = `cdn-${code}.${PUBLIC_DOMAIN}`;
-    const cdnUrl = `https://${cdnHost}/files`;
+    const cdnHost = PUBLIC_DOMAIN;
+    const cdnUrl = `https://${PUBLIC_DOMAIN}/t/${code}/files`;
     const cdnKey = generateKey(24);
     const masterKey = generateHexKey(32);
     const syncSecret = generateKey(32);

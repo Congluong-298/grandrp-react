@@ -56,7 +56,7 @@ function makeClearCookieHeader() {
 // --- Email Sending (Resend API) ---
 async function sendEmail({ to, subject, html }) {
   const apiKey = process.env.RESEND_API_KEY || "";
-  const from = process.env.EMAIL_FROM || "GRANDRP <no-reply@grandrp.vn>";
+  const from = process.env.EMAIL_FROM || "GRANDRP <no-reply@grandrp-vn.vercel.app>";
   if (!apiKey) {
     console.log(`[Email Dev] To: ${to} | Subject: ${subject}`);
     return { ok: true, mode: "console" };

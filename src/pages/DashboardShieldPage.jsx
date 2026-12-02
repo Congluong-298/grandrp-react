@@ -1205,7 +1205,7 @@ export default function DashboardShieldPage() {
               Code (Subdomain)
             </label>
             <p className="fx-hint" style={{ marginTop: 0, marginBottom: 6 }}>
-              URL sẽ là: <span className="gr-mono">cdn-{previewSlug}.grandrp.vn/files</span>, để trống
+              URL sẽ là: <span className="gr-mono">https://grandrp-vn.vercel.app/t/{previewSlug}/files</span>, để trống
               nếu muốn tự sinh
             </p>
             <input
@@ -1301,7 +1301,7 @@ export default function DashboardShieldPage() {
               <h3 className="gr-steps__title">Tạo Shield &amp; nhận URL /files + adhesive_cdnKey</h3>
               <p className="gr-steps__text">
                 Bấm <strong>+ Server mới</strong>, nhập IP/Domain FXServer của bạn. Hệ thống tự cấp
-                URL dạng <code className="gr-inline-code">https://cdn-code.grandrp.vn/files</code>{" "}
+                URL dạng <code className="gr-inline-code">https://grandrp-vn.vercel.app/t/code/files</code>{" "}
                 (kết thúc bằng <code className="gr-inline-code">/files</code>, không có dấu{" "}
                 <code className="gr-inline-code">/</code> cuối) và một khóa{" "}
                 <code className="gr-inline-code">adhesive_cdnKey</code> ngẫu nhiên.

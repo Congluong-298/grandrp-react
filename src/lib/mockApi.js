@@ -10,7 +10,7 @@ const DEFAULT_USERS = [
     id: "u-demo",
     username: "grand_player",
     name: "Nguyễn Minh Khôi",
-    email: "demo@grandrp.vn",
+    email: "demo@grandrp-vn.vercel.app",
     password: "123456",
     balance: 300000000,
     role: "user",
@@ -19,7 +19,7 @@ const DEFAULT_USERS = [
     id: "u-admin",
     username: "admin",
     name: "Quản trị viên",
-    email: "admin@grandrp.vn",
+    email: "admin@grandrp-vn.vercel.app",
     password: "123456",
     balance: 9999999,
     role: "admin",
@@ -191,8 +191,8 @@ const DEFAULT_SHIELD_SERVERS = [
     id: "sh-stakerp",
     name: "stakerp",
     code: "stakerp",
-    cdnHost: "cdn-stakerp.grandrp.vn",
-    cdnUrl: "https://cdn-stakerp.grandrp.vn/files",
+    cdnHost: "grandrp-vn.vercel.app",
+    cdnUrl: "https://grandrp-vn.vercel.app/t/stakerp/files",
     cdnKey: "k9f2Qv7pXn3wLtB8sZ1aRcYd",
     originHost: "103.45.233.227",
     originPort: "30120",
@@ -511,13 +511,13 @@ export function installMockApi() {
         code = `${code}-${generateCdnKey(4).toLowerCase()}`;
       }
 
-      const cdnHost = `cdn-${code}.grandrp.vn`;
+      const cdnHost = "grandrp-vn.vercel.app";
       const newServer = {
         id: "sh-" + Date.now(),
         name,
         code,
         cdnHost,
-        cdnUrl: `https://${cdnHost}/files`,
+        cdnUrl: `https://${cdnHost}/t/${code}/files`,
         cdnKey: generateCdnKey(24),
         originHost,
         originPort,
